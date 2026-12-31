@@ -312,6 +312,12 @@ function redrawCoach(k){
  box.outerHTML=aiBox(k);
  if(opened)$('#aiBox-'+k+' details').open=true;
 }
+function stopAdvice(...keys){
+ for(const k of keys){
+  aiRequests[k]?.controller?.abort();
+  delete aiRequests[k];
+ }
+}
 function resetAssistant(){
  for(const [k,r] of Object.entries(aiRequests)){r.controller?.abort();delete aiRequests[k]}
  if(typeof speechJob!=='undefined'&&speechJob)finishSpeech(speechJob,'');
@@ -326,7 +332,10 @@ document.addEventListener('input',e=>{
  const el=e.target;
  if(el.id==='researchQuestion'){state.project.researchQuestion=el.value;persist()}
  if(el.dataset.aiDecision&&state.ai[el.dataset.aiDecision]){state.ai[el.dataset.aiDecision].decision=el.value;persist();return}
- if(el.dataset.attempt&&el.dataset.prop==='transcript'&&$('#oralReviewed'))$('#oralReviewed').checked=false;
+ if(el.dataset.attempt&&el.dataset.prop==='transcript'){
+  if($('#oralReviewed'))$('#oralReviewed').checked=false;
+  if(state.attempts.at(-1)?.id===el.dataset.attempt&&aiRequests.oral?.pending){stopAdvice('oral');redrawCoach('oral')}
+ }
  if(el.id==='interviewAnswer')saveAnswer();
  if(el.matches('[data-field],#interviewAnswer,[data-part],[data-sub],[data-slide],[data-attempt],#researchQuestion'))syncPreview();
 });
@@ -359,7 +368,11 @@ async function askAI(k){
  let sent=false,timer=setTimeout(()=>controller.abort(),8500);
  try{
   await checkCoach(controller.signal);
-  if(aiRequests[k]!==req||state!==project||controller.signal.aborted)return;
+  if(aiRequests[k]!==req||state!==project)return;
+  if(controller.signal.aborted)throw new Error('timeout');
+  if(payload!==JSON.stringify({kind:k,data:prepareCoach(k).data})){
+   aiRequests[k]={error:'Le contenu a changé. Vérifie le nouvel aperçu et relance ta demande. Aucun texte envoyé.'};return;
+  }
   clearTimeout(timer);
   timer=setTimeout(()=>controller.abort(),60000);
   const el=$('#aiStatus-'+k);
@@ -369,6 +382,9 @@ async function askAI(k){
   const result=await r.json().catch(()=>({}));
   if(!r.ok||typeof result.reply!=='string'||!result.reply.trim())throw new Error(r.status===429?'quota':result.code||'upstream');
   if(aiRequests[k]!==req||state!==project)return;
+  if(payload!==JSON.stringify({kind:k,data:prepareCoach(k).data})){
+   aiRequests[k]={error:'Les informations ont changé pendant la réponse. Relance la demande si nécessaire.'};return;
+  }
   state.ai[k]={...state.ai[k],reply:result.reply,date:new Date().toISOString()};
   aiRequests[k]={};persist();
  }catch(e){
@@ -409,7 +425,7 @@ function localSpeechWorker(){
    const progress=()=>self.postMessage({info:'Transcription sur cet appareil… Passage '+(count+1)+' sur '+total+'.',done:count,total});
    progress();
    const result=await transcribe(samples,{
-    language:'french',task:'transcribe',chunk_length_s:30,stride_length_s:5,
+    language:'french',task:'transcribe',chunk_length_s:30,stride_length_s:5,no_repeat_ngram_size:10,max_new_tokens:180,
     streamer:{put(){},end(){if(++count<total)progress()}}
    });
    const text=result.text?.trim();
@@ -504,7 +520,15 @@ async function startSpeech(a){
    if(data.error)return fail(data.error);
    if(data.info){if(data.total)stage='recognition';update(data);return}
    if(!data.text)return fail('silent');
-   if(a.transcript?.trim())return finishSpeech(job,'Ton texte est conservé. Compare-le au brouillon avant de choisir.',data.text);
+   const words=data.text.trim().toLocaleLowerCase('fr').split(/\s+/);
+   const blocks=new Set();
+   let unusual=(a.duration>=25&&(words.length*60/a.duration>220||words.length*60/a.duration<35));
+   for(let i=0;i+6<=words.length&&!unusual;i++){
+    const block=words.slice(i,i+6).join(' ');
+    if(blocks.has(block))unusual=true;
+    blocks.add(block);
+   }
+   if(a.transcript?.trim()||unusual)return finishSpeech(job,unusual?'Le brouillon contient peut-être des répétitions ou des passages manquants. Réécoute l’essai avant de l’utiliser.':'Ton texte est conservé. Compare-le au brouillon avant de choisir.',data.text);
    writeSpeech(a,data.text);
    finishSpeech(job,'Brouillon prêt. Réécoute l’essai et corrige le texte ci-dessous.');
   };
@@ -533,7 +557,7 @@ function attemptsHTML(){return panel(`🎧 Mes essais · ${state.attempts.length
 <p class="hint">Le son reste sur cet appareil. Au premier clic, le navigateur télécharge le moteur Whisper et son modèle (environ 70 Mo). Garde cet onglet ouvert pendant le traitement.</p>
 <div data-speech-panel="${esc(a.id)}">${speechPanel(a)}</div>
 <label class="field" for="speech-text-${esc(a.id)}">Mon texte à relire et à corriger</label>
-<textarea spellcheck="true" id="speech-text-${esc(a.id)}" data-attempt="${esc(a.id)}" data-prop="transcript" placeholder="Tu peux aussi écrire ou coller tes propos ici.">${esc(a.transcript)}</textarea>
+<textarea spellcheck="false" id="speech-text-${esc(a.id)}" data-attempt="${esc(a.id)}" data-prop="transcript" placeholder="Tu peux aussi écrire ou coller tes propos ici.">${esc(a.transcript)}</textarea>
 <p class="hint">Vérifie les termes précis en réécoutant l’audio. La transcription automatique peut se tromper ou ajouter des mots. Retire les noms et les autres renseignements personnels.</p>
 </section><details><summary>Ma grille d’autoévaluation</summary>${criteria.map(c=>`<label class="field">${c}</label><select data-rating="${a.id}" data-criterion="${c}">${['Non observé','À travailler','En progrès','Bien maîtrisé'].map(v=>`<option ${a.ratings?.[c]===v?'selected':''}>${v}</option>`).join('')}</select>`).join('')}</details><label class="field">Ce que j’ai réussi / ce que je veux améliorer</label><textarea data-attempt="${a.id}" data-prop="reflection">${esc(a.reflection)}</textarea></article>`).join('')||'<div class="empty">Ton premier essai apparaîtra ici. Pas besoin d’être parfait pour commencer !</div>')}
 function compareHTML(){if(state.attempts.length<2)return '<div class="empty">Enregistre deux essais pour voir ton évolution.</div>';const [a,b]=state.attempts.slice(-2);return `<div class="timeline"><span>Avant : ${formatTime(a.duration)}</span><span>Après : ${formatTime(b.duration)}</span><span>Écart à 5 min : ${Math.abs(Math.round(a.duration)-300)} s → ${Math.abs(Math.round(b.duration)-300)} s</span></div><p class="hint">Se rapprocher de cinq minutes est un repère, pas une preuve de qualité à lui seul.</p><div style="overflow:auto"><table style="width:100%;border-collapse:collapse"><thead><tr><th style="text-align:left">Critère</th><th>Avant</th><th>Après</th></tr></thead><tbody>${criteria.map(c=>`<tr><td style="padding:9px;border-bottom:1px solid var(--line)">${c}</td><td style="text-align:center">${esc(a.ratings?.[c]||'Non observé')}</td><td style="text-align:center">${esc(b.ratings?.[c]||'Non observé')}</td></tr>`).join('')}</tbody></table></div><p class="hint">Ces appréciations sont tes autoévaluations, pas des mesures automatiques de ta voix.</p>`}
@@ -1009,7 +1033,7 @@ async function addAttempt(blob,duration,rep=[]){
  const fileName=blob.name&&audioNamePattern.test(blob.name)?blob.name:`Oral-essai-${state.attempts.length+1}.${ext}`;
  const attempt={id,fileId:id,fileName,date:new Date().toISOString(),duration,goals:state.project.goals,marks:rep,transcript:'',reflection:'',ratings:{}};
  try{
-  await commitMedia({attempts:[...state.attempts,attempt]},id,blob);
+  stopAdvice('oral','progress');await commitMedia({attempts:[...state.attempts,attempt]},id,blob);
   toast('Essai conservé. Écoute-le et note deux pistes de progrès.');
  }catch{
   if(!blob.name)downloadBlob(blob,'Mon-oral.'+ext);
@@ -1019,9 +1043,13 @@ async function addAttempt(blob,duration,rep=[]){
 async function deleteAttempt(id){
  if(!canTransfer())return;
  const a=state.attempts.find(x=>x.id===id);
- if(!a||!confirm('Effacer cet essai, son audio et sa transcription ?'))return;
+ if(!a||!confirm('Retirer cet essai, son audio, sa transcription et les conseils associés ?'))return;
  try{
-  await commitMedia({attempts:state.attempts.filter(x=>x.id!==id)},null,null,a.fileId);
+  const ai={...state.ai};
+  if(state.attempts.at(-1)===a){stopAdvice('oral');delete ai.oral}
+  if(state.attempts.slice(-2).includes(a)){stopAdvice('progress');delete ai.progress}
+  if(speechJob?.attempt===a)finishSpeech(speechJob,'');
+  await commitMedia({attempts:state.attempts.filter(x=>x.id!==id),ai},null,null,a.fileId);
   toast('Essai retiré du dossier.');
  }catch{toast('Suppression impossible. Ton essai est conservé.')}
 }

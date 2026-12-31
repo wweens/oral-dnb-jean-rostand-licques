@@ -98,7 +98,7 @@ export default {
   }catch{return failure('counter',503)}
   try{
    const res=await fetch('https://api.eu.mistral.ai/v1/chat/completions',{
-    method:'POST',redirect:'error',headers:{Authorization:'Bearer '+env.MISTRAL_API_KEY.trim(),'Content-Type':'application/json'},
+    method:'POST',redirect:'manual',headers:{Authorization:'Bearer '+env.MISTRAL_API_KEY.trim(),'Content-Type':'application/json'},
     body:JSON.stringify({model:env.MISTRAL_MODEL||'mistral-small-latest',temperature:0.3,max_tokens:1050,
       messages:[{role:'system',content:shared+'\n'+instructions[body.kind]},{role:'user',content:JSON.stringify(data)}]}),
     signal:AbortSignal.timeout(52000)
