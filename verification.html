@@ -1,0 +1,4 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Disponibilité du carnet</title><p id="result">Vérification de la liaison avec LicQuiz…</p>
+<script>
+fetch('https://je-taime-maman-quiz-lecture.wweens.chatgpt.site/api/oral',{method:'POST',credentials:'omit',cache:'no-store',body:JSON.stringify({action:'version'})}).then(async r=>{document.querySelector('#result').textContent=r.ok&&(await r.json()).version===1?'Liaison LicQuiz disponible.':'Liaison indisponible ('+r.status+').'}).catch(()=>document.querySelector('#result').textContent='Connexion au carnet impossible.')
+</script></html>

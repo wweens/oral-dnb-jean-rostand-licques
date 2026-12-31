@@ -7,7 +7,7 @@ const limits={
  plan:{sujet:320,problematique:600,plan:3000},
  content:{sujet:320,problematique:600,idees:4800,extraits:5200},
  slides:{sujet:320,problematique:600,diapositives:6500},
- oral:{sujet:320,problematique:600,duree:18,transcription:12000},
+ oral:{sujet:320,problematique:600,duree:18,transcription:12000,diapositives:6500,mesures:640,reperes:1800},
  progress:{essai1:160,essai2:160},
  interview:{sujet:320,problematique:600,question:600,reponse:1500}
 };
@@ -26,7 +26,7 @@ const instructions={
   "plan": "Examine les titres et les durées des parties. Vérifie l’ordre, les répétitions et le lien avec la problématique. Compte 40 secondes d’introduction et 40 de conclusion en plus de ces durées pour viser 5 minutes. Deux parties sont conseillées au collège, trois sont possibles. Suggère une transition ou deux améliorations localisées sans refaire le plan.",
   "content": "Regarde mes idées et exemples et leur lien avec ma problématique. Utilise uniquement les ressources cochées et leurs extraits fournis. Rattache tes observations aux numéros entre crochets. Signale les éléments à vérifier et les preuves manquantes. Ne rédige pas à ma place.",
   "slides": "Examine les titres et le texte du scénario, la progression, la problématique, le plan, la densité et la conclusion. Conseille une amélioration utile. Rappelle la nécessité de légender et de sourcer les illustrations, sans supposer que tu les vois. Le support est facultatif.",
-  "oral": "Analyse uniquement la transcription fournie. Repère problématique, plan, transitions, réponse finale, exemples et équilibre. Utilise la durée réellement enregistrée. Cite des passages précis. Sans accès à l’audio, n’évalue ni volume, articulation, intonation ni posture. Vérifie l’introduction dans l’ordre thème, problématique, annonce du plan ; les arguments expliqués avec des exemples et les transitions ; la conclusion avec bilan, réponse nuancée et ouverture pertinente. Donne points réussis puis deux priorités et cinq questions d’entretien.",
+  "oral": "Tu disposes de la transcription relue du dernier essai et de sa durée. Repère la question, le plan, les transitions, les exemples expliqués et la réponse finale. Cite un passage bref. Si les diapositives sont présentes, compare ces titres et textes actuels au propos. Indique un numéro précis et une piste pour expliquer une idée au lieu de lire le support. Les extraits peuvent être incomplets. Ne prétends pas voir les images. Les repères manuels marquent des changements, sans correspondance exacte avec les mots du texte. Utilise seulement les chiffres fournis. Le débit est une estimation globale qui dépend de la transcription. Une période de faible niveau sonore peut être une pause volontaire ou un effet du micro. Si possible, propose de réécouter un instant indiqué, en donnant son horaire et une question concrète. Ne déduis ni intonation, ni articulation, ni volume de voix, ni émotions, ni posture. Donne un point fort, deux priorités réalisables en cinq minutes et cinq questions d’entretien liées au projet.",
   "progress": "Compare les deux essais en utilisant les indicateurs chiffrés disponibles et la cible de 5 minutes. Les repères sont placés manuellement et le nombre de mots dépend de la transcription. Ne déduis pas la qualité de l’oral de ces mesures. Pose une question de réécoute et propose deux pistes concrètes.",
   "interview": "Reprends la question du jury. Si la réponse est présente, commente-la sans la rédiger à ma place et propose une relance liée au sujet. Sinon, donne un indice pour construire une réponse puis propose une autre question. Ne prétends pas connaître le jury."
 };
@@ -52,6 +52,18 @@ function studentData(body){
  for(const [key,value] of Object.entries(data)){
   if(!Object.hasOwn(schema,key)||typeof value!=='string'||value.length>schema[key]||/data:[^,]*;base64,/i.test(value))return;
   result[key]=cleanText(value);
+ }
+ if(body.kind==='oral'){
+  // Champs textuels bornés, sans libellé libre dans les mesures et les repères.
+  if('duree' in result&&!/^\d{1,8} s$/.test(result.duree))return;
+  if('mesures' in result){
+   const lines=result.mesures.split('\n');
+   if(lines.length>9||!lines.every(line=>/^(?:\d{1,8} mots transcrits|Débit estimé · \d{1,4} mots\/min|Niveau enregistré · (?:très faible|pics proches du maximum)|Passages faibles de 1,5 s ou plus · \d{1,5}|De \d{2,6}:[0-5]\d,\d à \d{2,6}:[0-5]\d,\d)$/.test(line)))return;
+  }
+  if('reperes' in result){
+   const lines=result.reperes.split('\n');
+   if(lines.length>40||!lines.every(line=>/^\d{2,6}:[0-5]\d,\d · (?:Diapositive [1-9]\d{0,2}|Changement de partie [1-9]\d{0,4})$/.test(line)))return;
+  }
  }
  const required={problem:'problematique',plan:'plan',content:'idees',slides:'diapositives',oral:'transcription',interview:'question'};
  if(body.kind==='progress'){
