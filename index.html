@@ -567,6 +567,40 @@ input[type=file]{min-width:0;max-width:100%}
 })();
 (()=>{
 const api='https://je-taime-maman-quiz-lecture.wweens.chatgpt.site/api/oral';
+// Uniquement dans le lecteur de l’Espace élève. Le canal disparaît avec le document.
+const espaceEleve=window.parent!==window&&new URLSearchParams(location.search).get('espace')==='eleve'
+const origineEleve='https://je-taime-maman-quiz-lecture.wweens.chatgpt.site'
+const projetEleve='oral'
+let canalEleve
+function carnetIntegre(ouvrir){
+ const canal=new MessageChannel()
+ canalEleve=canal.port1
+ let utilise=false
+ canalEleve.onmessage=async({data})=>{
+   if(utilise||data?.type!=='eleve-session'||data.projet!==projetEleve)return
+   utilise=true
+   try{
+    const s=data.session
+    if(s?.espace!==true||s.preview||!s.student?.firstName||!s.student?.lastName||!s.student?.school||
+      !Number.isSafeInteger(s.expires)||s.expires<=Date.now()||!/^[a-f0-9]{64}$/.test(s.token))throw Error()
+    await ouvrir(s)
+    canalEleve.postMessage({type:'ouvert'})
+   }catch{canalEleve.postMessage({type:'erreur'})}
+ }
+ window.parent.postMessage({type:'eleve-pret',projet:projetEleve},origineEleve,[canal.port2])
+}
+function avantSortie(enregistrer){
+ canalEleve.onmessage=async({data})=>{
+   if(data?.type!=='sauvegarder')return
+   let ok=false
+   try{ok=!!(await enregistrer())}catch{}
+   canalEleve.postMessage({type:'enregistre',ok})
+ }
+}
+function fermerCarnet(){
+ canalEleve.postMessage({type:'ferme'})
+ canalEleve.close()
+}
 const $=q=>document.querySelector(q);
 async function request(payload,keepalive=false){
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12500);
@@ -693,7 +727,10 @@ installAccess({
    await start(data);
  }
 });
-if(location.hash.startsWith('#essai='))void fromBureau();
+if(espaceEleve){
+ form.hidden=true;submit.disabled=true;
+ carnetIntegre(async s=>{if(!validSession(s))throw Error();await start(s)});
+}else if(location.hash.startsWith('#essai='))void fromBureau();
 else submit.disabled=false;
 async function start(session){
 const preview=session.preview===true;
@@ -781,7 +818,7 @@ async function pushReport(force=false,background=false){
  if(snap===previous){shareLabel('Bilan à jour');return true}
  if(!force&&!previous&&!Object.entries(progress).some(([k,x])=>k!=='division'&&(Array.isArray(x)?x.length>0:!!x))){shareLabel('Bilan à compléter');return true}
  shareLabel('Envoi du bilan…');
- const payload={action:'progress',token:session.token,revision:session.revision,progress};
+ const payload={action:'progress',espace:espaceEleve,token:session.token,revision:session.revision,progress};
  sending=request(payload,background).then(r=>{
   if(!Number.isInteger(r.revision))throw Error('Enregistrement incomplet');
   session.revision=r.revision;
@@ -821,8 +858,9 @@ async function exitSession(auto=false){
  if(!await report&&!auto&&!confirm('Ton bilan n’a pas été transmis. Quitter et réessayer à la prochaine connexion ?')){
   leaving=false;document.body.classList.remove('closed');return;
  }
- request({action:'logout',token:session.token},true).catch(()=>{});
+ request({action:'logout',espace:espaceEleve,token:session.token},true).catch(()=>{});
  if(db)db.close();
+ if(espaceEleve)return fermerCarnet();
  if(preview&&!auto)location.replace(bureau);
  else location.reload();
 }
@@ -852,6 +890,22 @@ async function resetTrial(){
  }finally{lockProject(false);resetting=false}
 }
 function watchSession(){
+ if(espaceEleve){
+   $('#logout').textContent='Retour à mon espace';
+   avantSortie(async()=>{
+     if(leaving)return true;
+     if(!canTransfer())return false;
+     const revision=saveGeneration;
+     const rapport=pushReport(false,true);
+     if(dirtyProject){
+       clearTimeout(saveTimer);
+       await saveCopy(state);
+       if(revision===saveGeneration){dirtyProject=false;if(db)dropRecovery()}
+     }
+     await localQueue;
+     return (await rapport)&&revision===saveGeneration&&!dirtyProject;
+   });
+ }
  if(preview){
   const strip=document.createElement('div');
   strip.id='previewBar';
