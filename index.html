@@ -476,7 +476,7 @@ input[type=file]{min-width:0;max-width:100%}
    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="15" height="18" rx="3"/><path d="M3 8h4m-4 4h4m-4 4h4m4-8h5m-5 4h3"/></svg>
    <span>Espace élève</span>
   </div>
-  <h1 id="gateTitle">Mon <em>carnet d’oral</em></h1>
+  <h1 id="gateTitle">Ma préparation <em>pour l’oral</em></h1>
   <p class="welcome">Connecte-toi avec tes identifiants <strong>LicQuiz</strong> pour retrouver ton travail.</p>
   <form id="loginForm" autocomplete="off" method="post">
    <div class="pair"><label>Nom<input required id="family" maxlength="80" autocomplete="off" autocapitalize="words" spellcheck="false"></label><label>Prénom<input required id="given" maxlength="80" autocomplete="off" autocapitalize="words" spellcheck="false"></label></div>
@@ -490,7 +490,7 @@ input[type=file]{min-width:0;max-width:100%}
  </section>
 </div>
 
-<header><div class="top"><div class="brand"><span class="mark" aria-hidden="true">✦</span><div><strong>Mon carnet d’oral</strong><small>Avec William Weens</small></div></div><div class="tools"><button class="btn" id="export">↓ Sauvegarder mon dossier</button><button class="btn" id="import">↑ Reprendre un dossier</button><button class="btn" id="settings" aria-label="Options et connexion IA">⚙</button></div><div id="sessionBar"><span id="studentId"></span><span id="shareState" role="status">Bilan à compléter</span><button type="button" class="btn" id="sendNow">Envoyer mon bilan</button><button type="button" class="btn" id="logout">Me déconnecter</button></div></div></header>
+<header><div class="top"><div class="brand"><span class="mark" aria-hidden="true">✦</span><div><strong>Ma préparation pour l’oral</strong><small>Site de M. Weens</small></div></div><div class="tools"><button class="btn" id="export">↓ Sauvegarder mon dossier</button><button class="btn" id="import">↑ Reprendre un dossier</button><button class="btn" id="settings" aria-label="Options et connexion IA">⚙</button></div><div id="sessionBar"><span id="studentId"></span><span id="shareState" role="status">Bilan à compléter</span><button type="button" class="btn" id="sendNow">Envoyer mon bilan</button><button type="button" class="btn" id="logout">Me déconnecter</button></div></div></header>
 <div class="layout"><aside class="sidebar"><h2>Mon chemin vers l’oral</h2><nav class="nav" aria-label="Étapes de préparation" id="nav"></nav><div class="progress" aria-label="Avancement"><span id="progress"></span></div><p class="save-status" id="saveStatus" aria-live="polite">Dossier conservé sur cet appareil</p><div class="side-note"><strong>🌱 Tu restes l’auteur.</strong>L’IA te donne des pistes. À toi de comprendre, de choisir et d’expliquer avec tes mots.</div></aside><main id="main"></main></div>
 <dialog id="modal"></dialog><div id="toast" role="status" aria-live="polite"></div><input type="file" id="importFile" accept=".json,application/json" hidden>
 <script>
