@@ -507,7 +507,7 @@ input[type=file]{min-width:0;max-width:100%}
    <button type="button" id="pinBack" hidden>Retour à la connexion</button>
    <noscript>Active JavaScript pour ouvrir ton carnet.</noscript>
   </form>
-  <details><summary>Code oublié ou problème de connexion ?</summary><p>Tu peux saisir ton nom et ton prénom avec ou sans accents, majuscules ou traits d’union. Si tu as oublié ton code, demande à M. Weens de le réinitialiser.</p><p>Uniquement si M. Weens t’a demandé de créer un profil, utilise le code de ta classe pour <a href="https://je-taime-maman-quiz-lecture.wweens.chatgpt.site/seances?profil=1" target="_blank" rel="noopener noreferrer">t’inscrire sur LicQuiz ↗</a>. Si tu suis le français et le latin avec lui, indique les deux groupes sur un seul profil.</p></details>
+  <details><summary>Code oublié ou problème de connexion ?</summary><p>Tu peux saisir ton nom et ton prénom avec ou sans accents, majuscules ou traits d’union. Si tu as oublié ton code, demande à M. Weens de le réinitialiser.</p><p>Uniquement si M. Weens t’a demandé de créer un profil, utilise le code de ta classe pour <a href="https://licques.wweens.chatgpt.site/seances?profil=1" target="_blank" rel="noopener noreferrer">t’inscrire sur LicQuiz ↗</a>. Si tu suis le français et le latin avec lui, indique les deux groupes sur un seul profil.</p></details>
   <p class="trust">Ton professeur suit ton sujet, ta problématique, ton référent et ton avancement. Tes fichiers et tes enregistrements restent sur cet appareil.</p>
  </section>
 </div>
@@ -566,10 +566,10 @@ input[type=file]{min-width:0;max-width:100%}
  sync();
 })();
 (()=>{
-const api='https://je-taime-maman-quiz-lecture.wweens.chatgpt.site/api/oral';
+const api='https://licques.wweens.chatgpt.site/api/oral';
 // Uniquement dans le lecteur de l’Espace élève. Le canal disparaît avec le document.
 const espaceEleve=window.parent!==window&&new URLSearchParams(location.search).get('espace')==='eleve'
-const origineEleve='https://je-taime-maman-quiz-lecture.wweens.chatgpt.site'
+const origineEleve='https://licques.wweens.chatgpt.site'
 const projetEleve='oral'
 let canalEleve
 function carnetIntegre(ouvrir){
@@ -612,7 +612,7 @@ async function request(payload,keepalive=false){
  }finally{clearTimeout(timer)}
 }
 const form=$('#loginForm'),submit=$('#loginBtn');
-const bureau='https://je-taime-maman-quiz-lecture.wweens.chatgpt.site/bureau?vue=oral';
+const bureau='https://licques.wweens.chatgpt.site/bureau?vue=oral';
 function validSession(session){
  return session?.student?.firstName&&session.student.lastName&&session.student.school&&/^[a-f0-9]{64}$/.test(session.localKey)&&/^[a-f0-9]{64}$/.test(session.token)&&Number.isSafeInteger(session.expires);
 }
